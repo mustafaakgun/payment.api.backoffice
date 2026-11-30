@@ -1,0 +1,37 @@
+# Standalone .gitignore: this module is its own repository (like config-server).
+
+### Maven ###
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### IDE ###
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+.sts4-cache/
+
+### Logs ###
+# log4j2-spring.xml writes logs/json/*.json.log (+ archive/) under the working directory
+logs/
+*.log
+*.log.gz
+
+### Keys, certificates and local secrets (never committed) ###
+*.p12
+*.jks
+*.pem
+*.key
+.env
+.env.*
+
+### OS ###
+.DS_Store
