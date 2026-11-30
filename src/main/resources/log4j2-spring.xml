@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Log4j2 configuration of the backoffice-api. Its own lines are written to its own folder (JSON for ELK, masked) and,
+    like every application, the lines selected by platform.logging.db.level.* go to Kafka (KafkaLog appender) and are
+    stored by the log-collector in logs.application_logs (app_name backoffice-api).
+    Log directory: -DlogPath=/var/log/apps/backoffice-api (the application's own folder); defaults to ./logs
+-->
+<Configuration name="backoffice-api" status="error" monitorInterval="60" shutdownTimeout="300000">
+
+    <Properties>
+        <Property name="appName">${spring:spring.application.name:-backoffice-api}</Property>
+        <Property name="logDir">${sys:logPath:-logs}</Property>
+        <Property name="consolePattern">[%-5level] %d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %logger{255} [cid:%mdc{correlationId}] - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+        <RollingRandomAccessFile name="LogToJsonFile" immediateFlush="true"
+                                 fileName="${logDir}/json/${appName}.json.log"
+                                 filePattern="${logDir}/json/archive/${appName}-%d{yyyy-MM-dd}.json.log.gz">
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1"/>
+            </Policies>
+            <!-- one file per day, 5 days kept -->
+            <DefaultRolloverStrategy max="5"/>
+            <JsonTemplateLayout eventTemplateUri="classpath:EcsLayout.json">
+                <EventTemplateAdditionalField key="applicationName" value="${appName}"/>
+                <EventTemplateAdditionalField key="serverName" value="${hostName}"/>
+            </JsonTemplateLayout>
+        </RollingRandomAccessFile>
+
+        <Console name="LogToConsole">
+            <PatternLayout pattern="${consolePattern}"/>
+        </Console>
+
+        <!-- card numbers and secrets are masked before the file (platform-logging MaskingRewritePolicy) -->
+        <Rewrite name="MaskedJsonFile">
+            <MaskingRewritePolicy/>
+            <AppenderRef ref="LogToJsonFile"/>
+        </Rewrite>
+
+        <!-- central logging: ships the selected lines (platform.logging.db.level.*), masked -->
+        <KafkaLog name="LogToKafka"/>
+
+        <Async name="LogToKafkaAsync">
+            <AppenderRef ref="LogToKafka"/>
+        </Async>
+
+        <Async name="LogToJsonFileAsync">
+            <AppenderRef ref="MaskedJsonFile"/>
+        </Async>
+
+        <Async name="LogToConsoleAsync">
+            <AppenderRef ref="LogToConsole"/>
+        </Async>
+    </Appenders>
+
+    <Loggers>
+        <Logger name="com.payment" level="info" includeLocation="false" additivity="false">
+            <AppenderRef ref="LogToJsonFileAsync"/>
+            <AppenderRef ref="LogToKafkaAsync"/>
+            <AppenderRef ref="LogToConsoleAsync"/>
+        </Logger>
+        <Logger name="org.springframework.boot" level="info" includeLocation="false" additivity="false">
+            <AppenderRef ref="LogToJsonFileAsync"/>
+            <AppenderRef ref="LogToKafkaAsync"/>
+            <AppenderRef ref="LogToConsoleAsync"/>
+        </Logger>
+        <Root level="warn" includeLocation="false">
+            <AppenderRef ref="LogToJsonFileAsync"/>
+            <AppenderRef ref="LogToKafkaAsync"/>
+            <AppenderRef ref="LogToConsoleAsync"/>
+        </Root>
+    </Loggers>
+</Configuration>
