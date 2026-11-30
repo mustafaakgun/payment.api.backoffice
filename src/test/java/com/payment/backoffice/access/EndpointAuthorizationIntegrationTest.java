@@ -35,23 +35,23 @@ class EndpointAuthorizationIntegrationTest extends BackofficeIntegrationTestBase
     @Test
     @DisplayName("No authorities: every enabled user; authorities: only their holders - applied at the next request")
     void authoritiesOfAnEndpoint() throws Exception {
-        createAuthority("PRODUCT_READ");
+        createAuthority("ITEM_READ");
         String nobody = operator(null);
-        String reader = operator("PRODUCT_READ");
+        String reader = operator("ITEM_READ");
 
-        mockMvc.perform(bearer(get("/api/products"), nobody)).andExpect(status().isForbidden());
+        mockMvc.perform(bearer(get("/api/sample-items"), nobody)).andExpect(status().isForbidden());
 
-        restrict(admin, "GET", "/api/products");
-        mockMvc.perform(bearer(get("/api/products"), nobody)).andExpect(status().isOk());
+        restrict(admin, "GET", "/api/sample-items");
+        mockMvc.perform(bearer(get("/api/sample-items"), nobody)).andExpect(status().isOk());
 
-        restrict(admin, "GET", "/api/products", "ADMIN", "PRODUCT_READ");
-        mockMvc.perform(bearer(get("/api/products"), nobody))
+        restrict(admin, "GET", "/api/sample-items", "ADMIN", "ITEM_READ");
+        mockMvc.perform(bearer(get("/api/sample-items"), nobody))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("auth.forbidden"));
-        mockMvc.perform(bearer(get("/api/products"), reader)).andExpect(status().isOk());
+        mockMvc.perform(bearer(get("/api/sample-items"), reader)).andExpect(status().isOk());
         mockMvc.perform(bearer(get("/api/me"), reader))
-                .andExpect(jsonPath("$.endpoints").value(hasItem("GET /api/products")))
-                .andExpect(jsonPath("$.endpoints").value(not(hasItem("POST /api/products"))));
+                .andExpect(jsonPath("$.endpoints").value(hasItem("GET /api/sample-items")))
+                .andExpect(jsonPath("$.endpoints").value(not(hasItem("POST /api/sample-items"))));
     }
 
     @Test
@@ -61,32 +61,32 @@ class EndpointAuthorizationIntegrationTest extends BackofficeIntegrationTestBase
         mockMvc.perform(bearer(get("/api/access/endpoints").param("restricted", "false"), admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].pathPattern").value(hasItem("/api/me")))
-                .andExpect(jsonPath("$[*].pathPattern").value(not(hasItem("/api/products/{id}/price"))))
+                .andExpect(jsonPath("$[*].pathPattern").value(not(hasItem("/api/sample-items/{id}/price"))))
                 .andExpect(jsonPath("$[*].pathPattern").value(not(hasItem("/api/auth/login"))));
         mockMvc.perform(bearer(get("/api/access/endpoints").param("restricted", "true"), admin))
-                .andExpect(jsonPath("$[?(@.pathPattern == '/api/products/{id}/price')].handler")
-                        .value(hasItem("ProductController#changePrice")))
-                .andExpect(jsonPath("$[?(@.pathPattern == '/api/products/{id}/price')].authorities[0]")
+                .andExpect(jsonPath("$[?(@.pathPattern == '/api/sample-items/{id}/price')].handler")
+                        .value(hasItem("SampleItemController#changePrice")))
+                .andExpect(jsonPath("$[?(@.pathPattern == '/api/sample-items/{id}/price')].authorities[0]")
                         .value(hasItem("auth:ADMIN")));
 
         mockMvc.perform(json(put("/api/access/endpoints/authorities"), admin, body("GET", "/api/access/users", "")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("access.endpoints.protected"));
-        mockMvc.perform(json(put("/api/access/endpoints/authorities"), admin, body("POST", "/api/products", "\"ADMIN\"")))
+        mockMvc.perform(json(put("/api/access/endpoints/authorities"), admin, body("POST", "/api/sample-items", "\"ADMIN\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("access.authority.invalid"));
         mockMvc.perform(json(put("/api/access/endpoints/authorities"), admin,
-                        body("POST", "/api/products", "\"auth:NOBODY\"")))
+                        body("POST", "/api/sample-items", "\"auth:NOBODY\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("access.unknown-authority"));
         mockMvc.perform(json(put("/api/access/endpoints/authorities"), admin,
                         body("GET", "/api/nowhere", "\"auth:ADMIN\"")))
                 .andExpect(status().isNotFound());
 
-        restrict(admin, "POST", "/api/products", "ADMIN");
-        assertThat(rows("POST", "/api/products")).isEqualTo(1);
-        restrict(admin, "POST", "/api/products");
-        assertThat(rows("POST", "/api/products")).isZero();
+        restrict(admin, "POST", "/api/sample-items", "ADMIN");
+        assertThat(rows("POST", "/api/sample-items")).isEqualTo(1);
+        restrict(admin, "POST", "/api/sample-items");
+        assertThat(rows("POST", "/api/sample-items")).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit.data_changes "
                 + "WHERE table_name = 'security.api_authorities'", Long.class)).isPositive();
     }
@@ -113,7 +113,7 @@ class EndpointAuthorizationIntegrationTest extends BackofficeIntegrationTestBase
     @Test
     @DisplayName("A user who must change the password reaches only /api/me, also on open endpoints")
     void passwordChange_onlyMe() throws Exception {
-        restrict(admin, "GET", "/api/products");
+        restrict(admin, "GET", "/api/sample-items");
         String username = unique("fresh");
         MvcResult created = mockMvc.perform(json(post("/api/access/users"), admin,
                         "{\"username\":\"" + username + "\",\"displayName\":\"Fresh\",\"email\":\"" + username
@@ -122,7 +122,7 @@ class EndpointAuthorizationIntegrationTest extends BackofficeIntegrationTestBase
         String token = login(username,
                 JsonPath.read(created.getResponse().getContentAsString(), "$.temporaryPassword"));
 
-        mockMvc.perform(bearer(get("/api/products"), token)).andExpect(status().isForbidden());
+        mockMvc.perform(bearer(get("/api/sample-items"), token)).andExpect(status().isForbidden());
         mockMvc.perform(bearer(get("/api/me"), token)).andExpect(status().isOk());
         mockMvc.perform(bearer(get("/api/me/menu"), token)).andExpect(status().isOk());
     }
@@ -130,8 +130,8 @@ class EndpointAuthorizationIntegrationTest extends BackofficeIntegrationTestBase
     @Test
     @DisplayName("Without a token: 401, open endpoints included")
     void noToken() throws Exception {
-        restrict(admin, "GET", "/api/products");
-        mockMvc.perform(get("/api/products"))
+        restrict(admin, "GET", "/api/sample-items");
+        mockMvc.perform(get("/api/sample-items"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("auth.unauthenticated"));
         mockMvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
@@ -151,7 +151,7 @@ class EndpointAuthorizationIntegrationTest extends BackofficeIntegrationTestBase
 
     private void createAuthority(String code) throws Exception {
         mockMvc.perform(json(post("/api/access/authorities"), admin, "{\"code\":\"" + code + "\",\"name\":\"" + code
-                        + "\",\"menus\":[\"products\"]}"))
+                        + "\",\"menus\":[\"sample-items\"]}"))
                 .andExpect(status().isCreated());
     }
 

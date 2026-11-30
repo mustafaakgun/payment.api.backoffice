@@ -11,18 +11,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ApiEndpointTest {
 
-    static final Set<String> AUTHORITIES = Set.of("PRODUCT_READ", "PRODUCT_MANAGE");
+    static final Set<String> AUTHORITIES = Set.of("ITEM_READ", "ITEM_MANAGE");
 
     @Test
     @DisplayName("Without authorities open to every user who may work; with authorities any one of them allows")
     void allows() {
-        ApiEndpoint products = ApiEndpoint.of("GET", "/api/products", Set.of());
-        assertThat(products.allows(Set.of())).isTrue();
+        ApiEndpoint items = ApiEndpoint.of("GET", "/api/sample-items", Set.of());
+        assertThat(items.allows(Set.of())).isTrue();
 
-        products.replaceAuthorities(Set.of("auth:PRODUCT_READ", "auth:PRODUCT_MANAGE"), AUTHORITIES);
-        assertThat(products.allows(Set.of("auth:PRODUCT_MANAGE", "backoffice:user"))).isTrue();
-        assertThat(products.allows(Set.of("auth:OTHER"))).isFalse();
-        assertThat(products.allows(Set.of())).isFalse();
+        items.replaceAuthorities(Set.of("auth:ITEM_READ", "auth:ITEM_MANAGE"), AUTHORITIES);
+        assertThat(items.allows(Set.of("auth:ITEM_MANAGE", "backoffice:user"))).isTrue();
+        assertThat(items.allows(Set.of("auth:OTHER"))).isFalse();
+        assertThat(items.allows(Set.of())).isFalse();
     }
 
     @Test
@@ -30,18 +30,18 @@ class ApiEndpointTest {
     void protectedEndpoints() {
         ApiEndpoint users = ApiEndpoint.of("GET", "/api/access/users", Set.of());
         assertThat(users.isProtected()).isTrue();
-        assertThat(users.allows(Set.of("auth:PRODUCT_READ"))).isFalse();
-        assertThatThrownBy(() -> users.replaceAuthorities(Set.of("auth:PRODUCT_READ"), AUTHORITIES))
+        assertThat(users.allows(Set.of("auth:ITEM_READ"))).isFalse();
+        assertThatThrownBy(() -> users.replaceAuthorities(Set.of("auth:ITEM_READ"), AUTHORITIES))
                 .extracting(e -> ((ApplicationException) e).getCode()).isEqualTo("access.endpoints.protected");
     }
 
     @Test
     @DisplayName("Authorities are auth:<CODE> of existing authorities")
     void replaceAuthorities_checks() {
-        ApiEndpoint products = ApiEndpoint.of("POST", "/api/products", Set.of());
-        assertThatThrownBy(() -> products.replaceAuthorities(Set.of("PRODUCT_READ"), AUTHORITIES))
+        ApiEndpoint items = ApiEndpoint.of("POST", "/api/sample-items", Set.of());
+        assertThatThrownBy(() -> items.replaceAuthorities(Set.of("ITEM_READ"), AUTHORITIES))
                 .extracting(e -> ((ApplicationException) e).getCode()).isEqualTo("access.authority.invalid");
-        assertThatThrownBy(() -> products.replaceAuthorities(Set.of("auth:NOBODY"), AUTHORITIES))
+        assertThatThrownBy(() -> items.replaceAuthorities(Set.of("auth:NOBODY"), AUTHORITIES))
                 .extracting(e -> ((ApplicationException) e).getCode()).isEqualTo("access.unknown-authority");
     }
 }

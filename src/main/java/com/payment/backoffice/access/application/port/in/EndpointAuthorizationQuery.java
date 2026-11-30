@@ -12,6 +12,6 @@ public interface EndpointAuthorizationQuery {
      */
     boolean allows(String httpMethod, String pathPattern, Collection<String> authorities);
 
-    /** The restricted endpoints these authorities allow ({@code PUT /api/products/{id}/price}), for the UI. */
+    /** The restricted endpoints these authorities allow ({@code POST /api/config-clients/{name}/password}), for the UI. */
     List<String> allowedRestricted(Collection<String> authorities);
 }

@@ -20,7 +20,7 @@ import java.util.Optional;
 /**
  * The backoffice's endpoints as Spring MVC maps them: one HTTP method and one path per controller method (checked
  * when first read, so the method identifies its endpoint), the path as written in the code
- * ({@code /api/products/{id}}). {@link PublicEndpoint} methods are left out.
+ * ({@code /api/config-clients/{name}}). {@link PublicEndpoint} methods are left out.
  */
 @Component
 public class HandlerEndpoints {

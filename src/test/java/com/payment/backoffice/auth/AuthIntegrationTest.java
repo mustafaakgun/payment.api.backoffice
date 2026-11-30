@@ -38,9 +38,9 @@ class AuthIntegrationTest extends BackofficeIntegrationTestBase {
                 .andExpect(jsonPath("$.username").value(ADMIN))
                 .andExpect(jsonPath("$.passwordChangeRequired").value(false))
                 .andExpect(jsonPath("$.authorities[0].code").value("ADMIN"))
-                .andExpect(jsonPath("$.menus").value(hasItem("products")))
-                .andExpect(jsonPath("$.endpoints").value(hasItem("GET /api/products")))
-                .andExpect(jsonPath("$.endpoints").value(hasItem("PUT /api/products/{id}/price")));
+                .andExpect(jsonPath("$.menus").value(hasItem("sample-items")))
+                .andExpect(jsonPath("$.endpoints").value(hasItem("GET /api/sample-items")))
+                .andExpect(jsonPath("$.endpoints").value(hasItem("PUT /api/sample-items/{id}/price")));
     }
 
     @Test
@@ -95,7 +95,7 @@ class AuthIntegrationTest extends BackofficeIntegrationTestBase {
         mockMvc.perform(get("/api/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("auth.unauthenticated"));
-        mockMvc.perform(get("/api/products")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/sample-items")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
     }
 }

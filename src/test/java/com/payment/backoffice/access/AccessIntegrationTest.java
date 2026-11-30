@@ -37,8 +37,8 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
     @Test
     @DisplayName("New user: temporary password once, must change it first, then works with the authority's endpoints")
     void newUser_changesPasswordThenWorks() throws Exception {
-        createAuthority("OPS", "[\"products\"]");
-        restrict(admin, "GET", "/api/products", "ADMIN", "OPS");
+        createAuthority("OPS", "[\"sample-items\"]");
+        restrict(admin, "GET", "/api/sample-items", "ADMIN", "OPS");
         String username = unique("ops");
         MvcResult created = mockMvc.perform(json(post("/api/access/users"), admin,
                         "{\"username\":\"" + username + "\",\"displayName\":\"Ops User\",\"email\":\"ops@x.local\"}"))
@@ -54,14 +54,14 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
         mockMvc.perform(bearer(get("/api/me"), token))
                 .andExpect(jsonPath("$.passwordChangeRequired").value(true))
                 .andExpect(jsonPath("$.menus").isEmpty());
-        mockMvc.perform(bearer(get("/api/products"), token)).andExpect(status().isForbidden());
+        mockMvc.perform(bearer(get("/api/sample-items"), token)).andExpect(status().isForbidden());
 
         mockMvc.perform(json(put("/api/me/password"), token,
                         "{\"currentPassword\":\"" + temporary + "\",\"newPassword\":\"" + NEW_PASSWORD + "\"}"))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(bearer(get("/api/products"), token)).andExpect(status().isOk());
-        mockMvc.perform(json(post("/api/products"), token, "{\"name\":\"Pen\",\"price\":1.50,\"stock\":3}"))
+        mockMvc.perform(bearer(get("/api/sample-items"), token)).andExpect(status().isOk());
+        mockMvc.perform(json(post("/api/sample-items"), token, "{\"name\":\"Pen\",\"price\":1.50,\"stock\":3}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("auth.forbidden"));
         mockMvc.perform(bearer(get("/api/access/users"), token)).andExpect(status().isForbidden());
@@ -72,28 +72,28 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
     @Test
     @DisplayName("A change of an endpoint's authorities or of an authority applies at the holder's next request, same token")
     void authorityChange_appliesWithoutNewLogin() throws Exception {
-        createAuthority("SALES", "[\"products\"]");
+        createAuthority("SALES", "[\"sample-items\"]");
         String user = operator("SALES");
-        mockMvc.perform(json(post("/api/products"), user, "{\"name\":\"Cup\",\"price\":2.00,\"stock\":1}"))
+        mockMvc.perform(json(post("/api/sample-items"), user, "{\"name\":\"Cup\",\"price\":2.00,\"stock\":1}"))
                 .andExpect(status().isForbidden());
 
-        restrict(admin, "POST", "/api/products", "ADMIN", "SALES");
-        restrict(admin, "PUT", "/api/products/{id}", "ADMIN", "SALES");
-        restrict(admin, "PUT", "/api/products/{id}/price", "ADMIN", "SALES");
+        restrict(admin, "POST", "/api/sample-items", "ADMIN", "SALES");
+        restrict(admin, "PUT", "/api/sample-items/{id}", "ADMIN", "SALES");
+        restrict(admin, "PUT", "/api/sample-items/{id}/price", "ADMIN", "SALES");
         mockMvc.perform(json(put("/api/access/authorities/SALES"), admin,
-                        "{\"name\":\"Sales\",\"enabled\":true,\"menus\":[\"products\"],\"version\":0}"))
+                        "{\"name\":\"Sales\",\"enabled\":true,\"menus\":[\"sample-items\"],\"version\":0}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.menus[0]").value("products"))
+                .andExpect(jsonPath("$.menus[0]").value("sample-items"))
                 .andExpect(jsonPath("$.permissions").doesNotExist());
 
-        MvcResult product = mockMvc.perform(json(post("/api/products"), user,
+        MvcResult item = mockMvc.perform(json(post("/api/sample-items"), user,
                         "{\"name\":\"Cup\",\"price\":2.00,\"stock\":1}"))
                 .andExpect(status().isCreated()).andReturn();
-        Integer id = JsonPath.read(product.getResponse().getContentAsString(), "$.id");
-        mockMvc.perform(json(put("/api/products/" + id + "/price"), user, "{\"price\":2.50,\"version\":0}"))
+        Integer id = JsonPath.read(item.getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(json(put("/api/sample-items/" + id + "/price"), user, "{\"price\":2.50,\"version\":0}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.price").value(2.50));
-        mockMvc.perform(json(put("/api/products/" + id), user, "{\"name\":\"Mug\",\"stock\":5,\"version\":1}"))
+        mockMvc.perform(json(put("/api/sample-items/" + id), user, "{\"name\":\"Mug\",\"stock\":5,\"version\":1}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Mug"))
                 .andExpect(jsonPath("$.price").value(2.50));
@@ -109,7 +109,7 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("access.unknown-menu"));
         mockMvc.perform(json(post("/api/access/authorities"), admin,
-                        "{\"code\":\"MENU\",\"name\":\"Menu\",\"menus\":[\"catalog\"]}"))
+                        "{\"code\":\"MENU\",\"name\":\"Menu\",\"menus\":[\"samples\"]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("access.menu-not-grantable"));
         mockMvc.perform(json(put("/api/access/authorities/ADMIN"), admin,
@@ -121,16 +121,16 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
     @Test
     @DisplayName("An expired user authority grants nothing; a future one not yet")
     void userAuthorityPeriod_counts() throws Exception {
-        createAuthority("TEMP", "[\"products\"]");
-        restrict(admin, "GET", "/api/products", "ADMIN", "TEMP");
+        createAuthority("TEMP", "[\"sample-items\"]");
+        restrict(admin, "GET", "/api/sample-items", "ADMIN", "TEMP");
         String username = unique("temp");
         String token = operatorNamed(username, "TEMP");
-        mockMvc.perform(bearer(get("/api/products"), token)).andExpect(status().isOk());
+        mockMvc.perform(bearer(get("/api/sample-items"), token)).andExpect(status().isOk());
 
         LocalDate today = LocalDate.now();
         setAuthorities(username, "[{\"authority\":\"TEMP\",\"validFrom\":\"" + today.minusDays(10)
                 + "\",\"validTo\":\"" + today.minusDays(1) + "\"}]");
-        mockMvc.perform(bearer(get("/api/products"), token)).andExpect(status().isForbidden());
+        mockMvc.perform(bearer(get("/api/sample-items"), token)).andExpect(status().isForbidden());
 
         setAuthorities(username, "[{\"authority\":\"TEMP\",\"validFrom\":\"" + today.plusDays(1) + "\"}]");
         mockMvc.perform(bearer(get("/api/me"), token)).andExpect(jsonPath("$.menus").isEmpty());
@@ -139,23 +139,23 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
     @Test
     @DisplayName("Menu: granted pages editable, other pages read-only, management pages only when granted")
     void menu_grantedEditableOthersReadOnly() throws Exception {
-        createAuthority("VIEW", "[\"products\"]");
+        createAuthority("VIEW", "[\"sample-items\"]");
         String token = operator("VIEW");
         String nobody = operator(null);
 
         mockMvc.perform(bearer(get("/api/me/menu"), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].key").value("catalog"))
+                .andExpect(jsonPath("$[0].key").value("samples"))
                 .andExpect(jsonPath("$[0].readOnly").value(false))
-                .andExpect(jsonPath("$[0].children[0].key").value("products"))
+                .andExpect(jsonPath("$[0].children[0].key").value("sample-items"))
                 .andExpect(jsonPath("$[0].children[0].readOnly").value(false))
                 .andExpect(jsonPath("$[0].children[0].actions").doesNotExist());
         mockMvc.perform(bearer(get("/api/me/menu"), nobody))
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].key").value("catalog"))
+                .andExpect(jsonPath("$[0].key").value("samples"))
                 .andExpect(jsonPath("$[0].readOnly").value(true))
-                .andExpect(jsonPath("$[0].children[0].key").value("products"))
+                .andExpect(jsonPath("$[0].children[0].key").value("sample-items"))
                 .andExpect(jsonPath("$[0].children[0].readOnly").value(true));
         mockMvc.perform(bearer(get("/api/me/menu"), admin))
                 .andExpect(jsonPath("$", hasSize(3)))
@@ -190,11 +190,11 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
     @Test
     @DisplayName("Cache eviction and the price change are restricted endpoints: ADMIN only until given to an authority")
     void formerPermissions_areRestrictedEndpoints() throws Exception {
-        createAuthority("PLAIN", "[\"products\"]");
+        createAuthority("PLAIN", "[\"sample-items\"]");
         String token = operator("PLAIN");
         mockMvc.perform(bearer(post("/api/access/cache/evictions"), token)).andExpect(status().isForbidden());
         mockMvc.perform(bearer(post("/api/access/cache/evictions"), admin)).andExpect(status().isAccepted());
-        mockMvc.perform(json(put("/api/products/1/price"), token, "{\"price\":2.50,\"version\":0}"))
+        mockMvc.perform(json(put("/api/sample-items/1/price"), token, "{\"price\":2.50,\"version\":0}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("auth.forbidden"));
     }
@@ -202,8 +202,8 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
     @Test
     @DisplayName("Password reset: a new temporary password, the user must change it before working again")
     void passwordReset_requiresChange() throws Exception {
-        createAuthority("RESET", "[\"products\"]");
-        restrict(admin, "GET", "/api/products", "ADMIN", "RESET");
+        createAuthority("RESET", "[\"sample-items\"]");
+        restrict(admin, "GET", "/api/sample-items", "ADMIN", "RESET");
         String username = unique("reset");
         String token = operatorNamed(username, "RESET");
 
@@ -213,7 +213,7 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
                 .andReturn();
         String temporary = JsonPath.read(reset.getResponse().getContentAsString(), "$.temporaryPassword");
 
-        mockMvc.perform(bearer(get("/api/products"), token)).andExpect(status().isForbidden());
+        mockMvc.perform(bearer(get("/api/sample-items"), token)).andExpect(status().isForbidden());
         String again = login(username, temporary);
         mockMvc.perform(bearer(get("/api/me"), again)).andExpect(jsonPath("$.passwordChangeRequired").value(true));
     }
@@ -221,7 +221,7 @@ class AccessIntegrationTest extends BackofficeIntegrationTestBase {
     @Test
     @DisplayName("Changes of authorities and of who holds them are in the change history")
     void changes_areInHistory() throws Exception {
-        createAuthority("HIST", "[\"products\"]");
+        createAuthority("HIST", "[\"sample-items\"]");
         operator("HIST");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit.data_changes "
                 + "WHERE table_name = 'backoffice.user_authorities'", Long.class)).isPositive();

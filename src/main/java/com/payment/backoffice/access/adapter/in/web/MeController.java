@@ -24,7 +24,7 @@ import java.util.Set;
 /**
  * The caller: who they are, what they may do (the UI shows menus, buttons and fields from this) and their own
  * password. Open to every enabled backoffice user, also while the password must still be changed.
- * {@code endpoints}: the restricted endpoints the user's authorities may call ({@code PUT /api/products/{id}/price}); every
+ * {@code endpoints}: the restricted endpoints the user's authorities may call ({@code POST /api/config-clients/{name}/password}); every
  * endpoint without authorities is open to them as well.
  */
 @RestController

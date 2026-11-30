@@ -32,10 +32,6 @@
         <!-- Domain libraries: the backoffice screens call their application.port.in -->
         <dependency>
             <groupId>com.payment</groupId>
-            <artifactId>product-domain</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.payment</groupId>
             <artifactId>platform-database</artifactId>
             <scope>runtime</scope>
         </dependency>

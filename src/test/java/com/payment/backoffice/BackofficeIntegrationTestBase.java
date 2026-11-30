@@ -88,6 +88,7 @@ public abstract class BackofficeIntegrationTestBase {
     @BeforeEach
     void resetDataAndBuildMockMvc() {
         if (seedAuthorities == null) {
+            seedSampleItemsPage();
             seedAuthorities = jdbc.queryForList("SELECT * FROM security.api_authorities");
         }
         jdbc.update("DELETE FROM security.api_authorities");
@@ -108,10 +109,36 @@ public abstract class BackofficeIntegrationTestBase {
         jdbc.update("DELETE FROM backoffice.authorities WHERE code <> 'ADMIN'");
         jdbc.update("UPDATE backoffice.users SET enabled = TRUE, password_change_required = FALSE "
                 + "WHERE username = 'bo-admin'");
-        jdbc.update("DELETE FROM products");
+        wac.getBean(SampleItemController.class).clear();
         wac.getBean(FakeConfigServerClients.class).clear();
         wac.getBean(com.payment.backoffice.access.application.port.in.EvictAccessUseCase.class).evictAll();
         mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
+    }
+
+    /**
+     * The tests' business page ({@link SampleItemController}) as a migration would add one: menu group
+     * {@code samples} with page {@code sample-items}, granted to ADMIN, every endpoint restricted to ADMIN. Seeded once,
+     * before the snapshot of {@code security.api_authorities} that every test starts from.
+     */
+    private void seedSampleItemsPage() {
+        String audit = "now(), 'test', 'test', now(), 'test', 'test', 'TEST'";
+        jdbc.update("INSERT INTO backoffice.menu (menu_key, parent_key, kind, title_key, route, icon, sort_order, "
+                + "management, inserted_at, insert_user, insert_correlation_id, updated_at, update_user, "
+                + "update_correlation_id, application_channel) VALUES "
+                + "('samples', NULL, 'GROUP', 'menu.samples', NULL, 'inventory', 100, FALSE, " + audit + "), "
+                + "('sample-items', 'samples', 'PAGE', 'menu.sample-items', '/sample-items', 'package', 110, FALSE, "
+                + audit + ") ON CONFLICT DO NOTHING");
+        jdbc.update("INSERT INTO backoffice.authority_menu (authority_id, menu_key, inserted_at, insert_user, "
+                + "insert_correlation_id, updated_at, update_user, update_correlation_id, application_channel) "
+                + "SELECT id, 'sample-items', " + audit + " FROM backoffice.authorities WHERE code = 'ADMIN' "
+                + "ON CONFLICT DO NOTHING");
+        jdbc.update("INSERT INTO security.api_authorities (app_name, http_method, path_pattern, authority, "
+                + "inserted_at, insert_user, insert_correlation_id, updated_at, update_user, update_correlation_id, "
+                + "application_channel) "
+                + "SELECT 'backoffice-api', e.method, e.path, 'auth:ADMIN', " + audit + " FROM (VALUES "
+                + "('GET', '/api/sample-items'), ('GET', '/api/sample-items/{id}'), ('POST', '/api/sample-items'), "
+                + "('PUT', '/api/sample-items/{id}'), ('PUT', '/api/sample-items/{id}/price'), "
+                + "('DELETE', '/api/sample-items/{id}')) AS e (method, path) ON CONFLICT DO NOTHING");
     }
 
     /** A user name no other test uses (Keycloak keeps the users of earlier tests). */

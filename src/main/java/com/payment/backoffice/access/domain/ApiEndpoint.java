@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /**
  * An endpoint of this application (HTTP method + path as in the code) and the authorities that may call it
- * ({@code security.api_authorities}, e.g. {@code auth:PRODUCT_MANAGE}, any one allows). Only restricted endpoints have
+ * ({@code security.api_authorities}, e.g. {@code auth:CONFIG_CLIENTS}, any one allows). Only restricted endpoints have
  * rows: without authorities an endpoint is open to every user who may work. The endpoints of the access module
  * ({@value #PROTECTED_PREFIX}) are kept by migrations only and closed without authorities, so nobody can open user or
  * authority management by mistake.
@@ -36,7 +36,7 @@ public final class ApiEndpoint {
         return new ApiEndpoint(httpMethod, pathPattern, authorities);
     }
 
-    /** {@code GET /api/products/{id}}: what identifies the endpoint. */
+    /** {@code GET /api/config-clients/{name}}: what identifies the endpoint. */
     public static String key(String httpMethod, String pathPattern) {
         return httpMethod + " " + pathPattern;
     }
@@ -78,7 +78,7 @@ public final class ApiEndpoint {
         Guard.notNull(newAuthorities, "authorities");
         for (String authority : newAuthorities) {
             Guard.check(authority != null && AUTHORITY_PATTERN.matcher(authority).matches(), "access.authority.invalid",
-                    "an authority is auth:<CODE>, e.g. auth:PRODUCT_MANAGE: " + authority);
+                    "an authority is auth:<CODE>, e.g. auth:CONFIG_CLIENTS: " + authority);
             String code = authority.substring(AUTHORITY_PREFIX.length());
             Guard.check(knownAuthorities.contains(code), "access.unknown-authority", "unknown authority: " + code);
         }

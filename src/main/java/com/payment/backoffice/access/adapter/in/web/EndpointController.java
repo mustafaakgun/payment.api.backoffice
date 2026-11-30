@@ -42,7 +42,7 @@ class EndpointController {
 
     /**
      * {@code authorities}: {@code auth:<CODE>}, any one allows the call; empty = open to every user (the rows are
-     * removed). The endpoint is named as in the code: {@code PUT} + {@code /api/products/{id}/price}.
+     * removed). The endpoint is named as in the code: {@code POST} + {@code /api/config-clients/{name}/password}.
      */
     @PutMapping("/authorities")
     EndpointView replaceAuthorities(@Valid @RequestBody AuthoritiesRequest request) {

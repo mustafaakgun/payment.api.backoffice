@@ -14,13 +14,13 @@ class EndpointCheckTest {
     @DisplayName("Stored authorities of endpoints no longer in the code; open and closed endpoints of the code")
     void check() {
         EndpointCheck check = EndpointCheck.of(List.of(
-                        ApiEndpoint.of("GET", "/api/products", Set.of("auth:ADMIN")),
+                        ApiEndpoint.of("GET", "/api/sample-items", Set.of("auth:ADMIN")),
                         ApiEndpoint.of("GET", "/api/old", Set.of("auth:ADMIN")),
                         ApiEndpoint.of("GET", "/api/access/users", Set.of("auth:ADMIN"))),
-                List.of("GET /api/products", "GET /api/access/users", "POST /api/products", "GET /api/access/new"));
+                List.of("GET /api/sample-items", "GET /api/access/users", "POST /api/sample-items", "GET /api/access/new"));
 
         assertThat(check.stale()).containsExactly("GET /api/old");
-        assertThat(check.unrestricted()).containsExactly("POST /api/products");
+        assertThat(check.unrestricted()).containsExactly("POST /api/sample-items");
         assertThat(check.closed()).containsExactly("GET /api/access/new");
     }
 }
